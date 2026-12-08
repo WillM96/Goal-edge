@@ -32,6 +32,16 @@ button{cursor:pointer}button:active{transform:scale(.99)}.full{width:100%;margin
 <h1>Painel de oportunidades</h1><div class="muted small">Pré-jogo + ao vivo · Principais ligas europeias</div>
 <div class="grid"><div class="metric"><b id="nBets">0</b><span>APOSTAS REGISTADAS</span></div><div class="metric"><b id="roi">—</b><span>ROI REAL</span></div><div class="metric"><b id="nOpp">0</b><span>OPORTUNIDADES</span></div></div>
 <div class="notice">Scanner automático ainda não ligado a feeds de jogos ou odds. Não existem oportunidades verificadas neste momento. Não uses valores introduzidos manualmente como alertas reais.</div>
+ <div class="card" id="fixturesCard">
+  <div class="row">
+    <h2>Jogos disponíveis</h2>
+    <button class="btn" onclick="loadFixtures()">Atualizar</button>
+  </div>
+  <div id="fixturesStatus" class="muted small">
+    A carregar jogos...
+  </div>
+  <div id="fixturesList"></div>
+</div>
 <div class="card"><div class="row"><h2>Mercados cobertos</h2><span class="tag">Poisson</span></div><p class="small muted">Total do jogo: Over/Under 0.5 a 5.5</p><p class="small muted">Cada equipa: Over/Under 0.5 a 3.5</p><p class="small muted">Pré-jogo e estimativa de golos restantes em live</p></div>
 <div class="card"><h2>Como começar</h2><p class="small muted">Abre Calculadora, introduz as expectativas de golos e a odd disponível. O GOAL EDGE calcula a odd justa e o valor esperado estimado. Só regista como aposta real quando a confirmares manualmente.</p><button class="btn primary" onclick="tab('calc')">Abrir calculadora</button></div>
 </section>
@@ -103,7 +113,81 @@ function renderBets(){let b=getBets();$('nBets').textContent=b.length;$('bets').
 function settle(i,s){let b=getBets();b[i].status=s;saveBets(b)}
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function exportCSV(){let rows=[['date','selection','odds','stake','status'],...getBets().map(x=>[x.date,x.name,x.odd,x.stake,x.status])];let csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='goal-edge-bets.csv';a.click();URL.revokeObjectURL(a.href)}
-renderBets();
+
+async function loadFixtures() {
+  const status = $('fixturesStatus');
+  const list = $('fixturesList');
+
+  status.textContent = 'A atualizar jogos...';
+
+  try {
+    const response = await fetch('./data/fixtures.json?t=' + Date.now());
+
+    if (!response.ok) {
+      throw new Error('Erro ao carregar dados');
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data.fixtures)) {
+      throw new Error('Formato de dados inválido');
+    }
+
+    const games = data.fixtures;
+
+    const labels = {
+      NS: 'Por começar',
+      '1H': '1.ª parte',
+      HT: 'Intervalo',
+      '2H': '2.ª parte',
+      ET: 'Prolongamento',
+      P: 'Penáltis',
+      FT: 'Terminado',
+      AET: 'Terminado (prolongamento)',
+      PEN: 'Terminado (penáltis)',
+      LIVE: 'Em direto'
+    };
+
+    list.innerHTML = games.map(g => {
+      const date = new Date(g.date);
+      const time = date.toLocaleTimeString('pt-PT', {
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+
+      const score = g.home_goals !== null &&
+        g.away_goals !== null
+        ? `${g.home_goals} - ${g.away_goals}`
+        : 'vs';
+
+      const state = labels[g.status] || g.status || 'Desconhecido';
+
+      return `
+        <div class="card">
+          <div class="muted small">
+            ${escapeHtml(g.league)} · ${time}
+          </div>
+          <div class="row">
+            <b>${escapeHtml(g.home)}</b>
+            <b>${score}</b>
+            <b>${escapeHtml(g.away)}</b>
+          </div>
+          <div class="muted small">
+            ${escapeHtml(state)}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    status.textContent =
+      `${games.length} jogos carregados · API Football`;
+
+  } catch (error) {
+    status.textContent = 'Erro ao atualizar: ' + error.message;
+  }
+}
+
+ renderBets();
 
 </script>
 </body></html>
