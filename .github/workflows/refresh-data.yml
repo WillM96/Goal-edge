@@ -1,0 +1,107 @@
+
+name: GOAL EDGE - Refresh Football Data
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 * * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch football fixtures
+        env:
+          API_KEY: ${{ secrets.APIFOOTBALL_KEY }}
+        run: |
+          python - <<'PY'
+          import os, json, urllib.request
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+
+          key = os.environ.get("API_KEY")
+          if not key:
+              raise SystemExit("Missing APIFOOTBALL_KEY secret")
+
+          now = datetime.now(ZoneInfo("Europe/Brussels"))
+          date = now.strftime("%Y-%m-%d")
+
+          url = (
+              "https://v3.football.api-sports.io/fixtures"
+              f"?date={date}&timezone=Europe/Brussels"
+          )
+
+          req = urllib.request.Request(
+              url, headers={"x-apisports-key": key}
+          )
+
+          with urllib.request.urlopen(req, timeout=30) as response:
+              data = json.loads(response.read())
+
+          if data.get("errors"):
+              raise SystemExit(str(data["errors"]))
+
+          leagues = {
+              39, 140, 78, 135, 61,
+              88, 94, 144, 2, 3, 848
+          }
+
+          fixtures = []
+          for item in data.get("response", []):
+              league = item["league"]
+              if league["id"] not in leagues:
+                  continue
+
+              fixture = item["fixture"]
+              teams = item["teams"]
+              goals = item["goals"]
+
+              fixtures.append({
+                  "id": fixture["id"],
+                  "date": fixture["date"],
+                  "timestamp": fixture["timestamp"],
+                  "status": fixture["status"]["short"],
+                  "elapsed": fixture["status"]["elapsed"],
+                  "league": league["name"],
+                  "league_id": league["id"],
+                  "home": teams["home"]["name"],
+                  "away": teams["away"]["name"],
+                  "home_goals": goals["home"],
+                  "away_goals": goals["away"]
+              })
+
+          output = {
+              "updated_at": now.isoformat(),
+              "date": date,
+              "source": "API-Football",
+              "fixtures_count": len(fixtures),
+              "fixtures": fixtures
+          }
+
+          os.makedirs("data", exist_ok=True)
+          with open("data/fixtures.json", "w") as f:
+              json.dump(output, f, ensure_ascii=False, indent=2)
+
+          print(f"Saved {len(fixtures)} fixtures")
+          PY
+
+      - name: Commit updated data
+        run: |
+          git config user.name "GOAL EDGE Bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/fixtures.json
+          git diff --cached --quiet || (
+            git commit -m "Update football fixtures" &&
+            git push
+          )
