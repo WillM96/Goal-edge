@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-08T18:25:48.669614+01:00",
+  "updated_at": "2026-12-08T20:24:35.909374+01:00",
   "date": "2026-12-08",
   "source": "API-Football",
   "fixtures_count": 9,
@@ -8,27 +8,27 @@
       "id": 1635744,
       "date": "2026-12-08T18:45:00+01:00",
       "timestamp": 1796751900,
-      "status": "NS",
-      "elapsed": null,
+      "status": "2H",
+      "elapsed": 83,
       "league": "UEFA Champions League",
       "league_id": 2,
       "home": "Viking",
       "away": "Feyenoord",
-      "home_goals": null,
-      "away_goals": null
+      "home_goals": 3,
+      "away_goals": 1
     },
     {
       "id": 1635749,
       "date": "2026-12-08T18:45:00+01:00",
       "timestamp": 1796751900,
-      "status": "NS",
-      "elapsed": null,
+      "status": "2H",
+      "elapsed": 81,
       "league": "UEFA Champions League",
       "league_id": 2,
       "home": "Villarreal",
       "away": "Sabah FA",
-      "home_goals": null,
-      "away_goals": null
+      "home_goals": 3,
+      "away_goals": 2
     },
     {
       "id": 1635608,
