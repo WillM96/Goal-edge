@@ -186,7 +186,9 @@ async function loadFixtures() {
     status.textContent = 'Erro ao atualizar: ' + error.message;
   }
 }
+loadFixtures();
 
+setInterval(loadFixtures, 60000);
  renderBets();
 
 </script>
